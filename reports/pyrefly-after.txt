@@ -1,0 +1,2 @@
+ INFO Checking project configured at `C:\Users\Lenovo\Desktop\Education\HSE\Course3\OKIT\Task6\pyrefly.toml`
+ INFO 0 errors

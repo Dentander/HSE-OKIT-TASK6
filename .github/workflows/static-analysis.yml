@@ -1,0 +1,42 @@
+name: Static analysis and tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Set up Java server runtime
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install dependencies and analyzers
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run six checks in order, then pytest
+        run: python scripts/run_checks.py
+      - name: Publish Markdown report to job summary
+        if: always() && hashFiles('reports/ci/report.md') != ''
+        run: cat reports/ci/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report and console logs
+        if: always() && hashFiles('reports/ci/report.md') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: static-analysis-report
+          path: reports/ci/
+          if-no-files-found: error

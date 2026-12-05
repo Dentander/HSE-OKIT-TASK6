@@ -1,0 +1,5 @@
+reformatted C:\Users\Lenovo\Desktop\Education\HSE\Course3\OKIT\Task6\src\ru\hse\OperationResponse.py
+reformatted C:\Users\Lenovo\Desktop\Education\HSE\Course3\OKIT\Task6\src\ru\hse\client\ApiClient.py
+
+All done! \u2728 \U0001f370 \u2728
+2 files reformatted, 18 files left unchanged.

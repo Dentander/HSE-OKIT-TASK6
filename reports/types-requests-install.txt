@@ -1,0 +1,9 @@
+Collecting types-requests
+  Downloading types_requests-2.33.0.20261030-py3-none-any.whl.metadata (2.2 kB)
+Requirement already satisfied: urllib3>=2 in c:\users\lenovo\appdata\local\programs\python\python314\lib\site-packages (from types-requests) (2.8.0)
+Downloading types_requests-2.33.0.20261030-py3-none-any.whl (21 kB)
+Installing collected packages: types-requests
+Successfully installed types-requests-2.33.0.20261030
+
+[notice] A new release of pip is available: 25.2 -> 26.3
+[notice] To update, run: python.exe -m pip install --upgrade pip

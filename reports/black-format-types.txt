@@ -1,0 +1,5 @@
+reformatted C:\Users\Lenovo\Desktop\Education\HSE\Course3\OKIT\Task6\src\ru\hse\Account.py
+reformatted C:\Users\Lenovo\Desktop\Education\HSE\Course3\OKIT\Task6\src\ru\hse\client\AccountManager.py
+
+All done! \u2728 \U0001f370 \u2728
+2 files reformatted, 16 files left unchanged.

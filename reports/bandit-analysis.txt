@@ -1,0 +1,651 @@
+BANDIT: РАЗБОР ПРОВЕРКИ БЕЗОПАСНОСТИ
+
+Проверка src выполнялась без фильтров severity/confidence и без отключения правил.
+Исходный вывод: bandit-src-before.txt/json. Финальный: bandit-src-after.txt/json.
+
+Исправления в src
+1. B113: всем шести requests.post добавлен конечный timeout=10.0 секунд.
+   requests ограничивает ожидание соединения и чтения; это не общий дедлайн
+   всей операции. Исключения по-прежнему преобразуются в OperationResponse.
+2. B501: удалён verify=False; применяется проверка сертификатов requests.
+3. B602: ping больше не использует shell. shutil.which возвращает путь
+   установленной утилиты; имя хоста разрешается через getaddrinfo, результат
+   валидируется ipaddress и передаётся отдельным аргументом. Флаги -n/-c
+   выбираются для Windows/других систем; число пакетов фиксировано, процесс
+   ограничен таймаутом 5 секунд. retry_count теперь задаёт дополнительные
+   попытки после первой. Отрицательное значение эквивалентно нулю.
+4. B101: три assert в AccountManager заменены явными проверками и RuntimeError,
+   которые сохраняются при запуске Python с -O.
+5. B107: значение пароля по умолчанию изменено с пустой строки на None.
+   Для отсутствующего и пустого пароля результат по-прежнему None.
+
+Три точечных исключения # nosec
+B403 у import pickle: используется только pickle.dumps для исходящих данных.
+pickle.load/loads в проекте нет; входящий ответ разбирается javaobj.
+Риск исполнения кода через unpickle здесь отсутствует. Сохранение записи
+pickle оставляет существующий формат to_result_string без изменения.
+Это не обещает совместимость Python pickle с Java: исходный проект использует
+разные сериализаторы для записи и чтения; данный шаг не меняет этот протокол.
+B404 у import subprocess: импорт нужен для контролируемого запуска ping.
+B603 у subprocess.run: путь берётся из доверенного PATH, аргументы разделены,
+host преобразован в проверенный IP, shell=False, таймаут конечен.
+PATH должен контролироваться окружением; подмена бинарного файла вне модели
+этого учебного клиента. Глобальные skips и фильтры уровней не применялись.
+bandit-src-reviewed.json получен с --ignore-nosec: исключения остаются видимы
+для аудита, отдельно от основной проверки.
+
+Проверка tests
+bandit-tests-before.json и bandit-tests-after.json содержат полный вывод
+без подавлений. Дополнительный скан tests возвращает 1 из-за замечаний;
+это честно сохранено, не замаскировано || true или continue-on-error.
+Основная требуемая проверка bandit -r src должна возвращать 0.
+Ниже разобрана каждая находка в актуальных тестах.
+
+tests\ru\hse\client\TestAccountManagerUnexpectedResponse.py:23 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestAccountManagerUnexpectedResponse.py:25 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestAccountManagerUnexpectedResponse.py:28 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestAccountManagerUnexpectedResponse.py:29 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestAccountManagerUnexpectedResponse.py:30 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:26 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:27 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:36 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:48 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:49 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:50 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:51 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:52 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestApiClientSecurity.py:63 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerClientSystem.py:5 B404: Consider possible security implications associated with the subprocess module.
+subprocess нужен фикстуре для запуска и остановки поставленного Java-сервера.
+
+tests\ru\hse\client\TestServerClientSystem.py:42 B607: Starting a process with a partial executable path
+java ищется в доверенном PATH локального окружения или runner с setup-java.
+
+tests\ru\hse\client\TestServerClientSystem.py:42 B603: subprocess call - check for execution of untrusted input.
+Java запускается фиксированным списком аргументов без shell.
+
+tests\ru\hse\client\TestServerClientSystem.py:59 B110: Try, Except, Pass detected.
+Подавление ошибки в исходной очистке процесса позволяет попробовать terminate/kill; оно может скрыть сбой остановки, что принято как ограничение фикстуры.
+
+tests\ru\hse\client\TestServerClientSystem.py:71 B110: Try, Except, Pass detected.
+Подавление ошибки в исходной очистке процесса позволяет попробовать terminate/kill; оно может скрыть сбой остановки, что принято как ограничение фикстуры.
+
+tests\ru\hse\client\TestServerClientSystem.py:79 B311: Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+randint создаёт суффикс тестового логина, а не секрет. Коллизии возможны при многократном запуске на одной базе.
+
+tests\ru\hse\client\TestServerClientSystem.py:86 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerClientSystem.py:87 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerClientSystem.py:93 B311: Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+randint создаёт суффикс тестового логина, а не секрет. Коллизии возможны при многократном запуске на одной базе.
+
+tests\ru\hse\client\TestServerClientSystem.py:102 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerClientSystem.py:103 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerReadiness.py:20 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerReadiness.py:21 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerReadiness.py:22 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:20 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:35 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:36 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:37 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:44 B105: Possible hardcoded password: 'wrongPassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:64 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:67 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:73 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:76 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:87 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:104 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:107 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:108 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:111 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:114 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:121 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:142 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:145 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:148 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:151 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:154 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:162 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:181 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:184 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:191 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:211 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:214 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:217 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:220 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:223 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:230 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:251 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:254 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:257 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:260 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:263 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:277 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:280 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:283 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:286 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:297 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:300 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:303 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:306 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:317 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:320 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:323 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:326 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:343 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:346 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:349 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:352 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:355 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:369 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:372 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:375 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:378 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:381 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:395 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:398 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:401 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:404 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:407 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:414 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:438 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:441 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:444 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:447 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:450 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:27 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:30 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:33 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:57 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:58 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:61 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:64 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:67 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:99 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:102 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:105 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:121 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:124 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:127 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:152 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:153 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:156 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:188 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:189 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:192 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:195 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:198 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:229 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:232 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:235 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:250 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:253 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:256 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:279 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:280 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:283 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:286 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:289 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:321 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:324 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:327 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:339 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:20 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:35 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:36 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:51 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:69 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:76 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:99 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:106 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:129 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:137 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:159 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:162 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:165 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:172 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:185 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:188 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:189 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:196 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:215 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:227 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:248 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:251 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:258 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:282 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:285 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:286 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:19 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:41 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:46 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:76 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:79 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:94 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:123 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:126 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:133 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:153 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:160 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:184 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:191 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:222 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:225 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:232 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:270 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:285 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:307 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:322 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:354 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:361 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:384 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:387 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:390 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:397 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:422 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:429 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:459 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:466 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:494 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:497 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:504 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:540 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:555 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:578 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:581 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:596 B105: Possible hardcoded password: 'somePassword'
+Это открытые синтетические пароли учебных тестов, а не реальные учётные данные.
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:628 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestZeroSession.py:20 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestZeroSession.py:21 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+tests\ru\hse\client\TestZeroSession.py:22 B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+assert используется как проверка pytest, а не как защита рабочего приложения; pytest запускается без -O.
+
+Итоги по кодам: {'B101': 162, 'B404': 1, 'B607': 1, 'B603': 1, 'B110': 2, 'B311': 2, 'B105': 33}
+Скан тестов выполнен без подавлений, его настоящий код возврата: 1.

@@ -1,0 +1,73 @@
+VULTURE: РАЗБОР ЗАМЕЧАНИЙ
+
+Реальный мёртвый код
+Удалена неиспользуемая генерация _private_key, методы ping_server,
+get_account_manager, helper_function с недостижимым print и восемь
+неиспользуемых экземпляров ответов. Поиск ссылок выполнен в src и tests.
+В тестах удалены непрочитанные локальные encoded_password и encodedIncorrect
+и ставшие ненужными импорты AccountManager. Эти переменные не участвовали
+ни в настройках моков, ни в утверждениях. Исправлена опечатка activeSession:
+в тесте теперь задаётся настоящий атрибут active_session.
+
+Ложные срабатывания и совместимость API
+Client - публичная точка входа; при отдельном анализе src не видны вызовы
+из tests. ping - часть существующего абстрактного интерфейса авторизации.
+retry_count сохранён в сигнатуре этого интерфейса и реализации для
+совместимости вызовов по имени; фактически реализация выполняет одну пробу.
+Ограничение явно зафиксировано, поведение ping на этом шаге не изменено.
+return_value и side_effect - настройки unittest.mock, которые читаются
+библиотекой при вызове мока. server_for_tests - фикстура pytest с autouse=True,
+вызываемая механизмом pytest без явного вызова из теста.
+Эти имена включены в vulture_whitelist.py с пояснениями.
+Не повышались пороги confidence, файлы и каталоги не исключались.
+Vulture сопоставляет имена глобально, поэтому whitelist нужно пересматривать
+при появлении новых одноимённых сущностей.
+
+Команды
+python -m vulture src vulture_whitelist.py
+python -m vulture tests vulture_whitelist.py
+python -m vulture src tests vulture_whitelist.py
+
+Полный вывод до/после - vulture-src-before/after.txt,
+vulture-tests-before/after.txt, vulture-combined-before/after.txt.
+Предыдущие анализаторы и pytest повторно запущены; их вывод сохранён отдельно.
+
+Изменения по файлам:
+Account: removed unused _private_key generation and its random import; neither src nor tests reads the attribute.
+src/ru/hse/client/ApiClient.py: removed unused methods ['ping_server']; no callers in src or tests.
+src/ru/hse/client/Client.py: removed unused methods ['get_account_manager']; no callers in src or tests.
+OperationResponse: removed helper_function including unreachable print after return; removed unused declarations and initializers: ACCOUNT_MANAGER_RESPONSE, ALREADY_INITIATED_RESPONSE, ENCODING_ERROR_RESPONSE, NO_MONEY_RESPONSE, NO_USER_INCORRECT_PASSWORD_RESPONSE, NULL_ARGUMENT_EXCEPTION, SUCCEED_RESPONSE, UNDEFINED_ERROR_RESPONSE
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:21: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:48: removed unread local encodedIncorrect; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:96: removed unread local encodedIncorrect; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:131: removed unread local encodedIncorrect; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:173: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:203: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:243: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:428: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:22: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:54: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:80: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:111: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:143: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:179: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:204: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:236: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:268: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:21: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:49: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:98: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:138: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:166: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:198: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:240: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:294: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:332: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:440: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:480: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:519: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:571: removed unread local encoded_password; password encoding has no side effects.
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:613: removed unread local encoded_password; password encoding has no side effects.
+TestServerlessClientIntegrationAuth: corrected activeSession to active_session; the former created an unread attribute instead of setting the real session.
+
+Удалено локальных присваиваний в тестах: 31.

@@ -1,0 +1,75 @@
+Первый запуск GitHub Actions: https://github.com/Dentander/HSE-OKIT-TASK6/actions/runs/47563088607
+Все шесть анализаторов прошли. Два серверных теста вызвали API до установки маршрутов.
+
+=================================== FAILURES ===================================
+_____________ TestServerClientSystem.test_client_register_success ______________
+
+self = <TestServerClientSystem.TestServerClientSystem object at 0x795a99984f50>
+
+    def test_client_register_success(self):
+        # arrange
+        rand_value = randint(0, 2000)
+        login = f"loginRegisterCorrect_{rand_value}"
+    
+        # act
+>       account = self.client.register(login, "somePassword")
+
+tests/ru/hse/client/TestServerClientSystem.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <ru.hse.client.Client.Client object at 0x795a99849be0>
+login = 'loginRegisterCorrect_1917', password = 'somePassword'
+
+    def register(self, login, password):
+        size = len(self.account_manager.get_exceptions())
+        account = self.account_manager.register(login, password)
+        if account is None:
+            exs = self.account_manager.get_exceptions()[size:]
+            for oe in exs:
+                if oe.response.code in [
+                    OperationResponse.NULL_ARGUMENT,
+                    OperationResponse.ALREADY_INITIATED,
+                    OperationResponse.UNDEFINED_ERROR,
+                    OperationResponse.CONNECTION_ERROR,
+                ]:
+>                   raise oe
+E                   ru.hse.OperationException.OperationException: UNDEFINED ERROR[404 Client Error: Not Found for url: http://localhost:7000/register]
+
+src/ru/hse/client/Client.py:29: OperationException
+_______________ TestServerClientSystem.test_client_login_success _______________
+
+self = <TestServerClientSystem.TestServerClientSystem object at 0x795a99985450>
+
+    def test_client_login_success(self):
+        # arrange
+        rand_value = randint(0, 2000)
+        login = f"loginCorrectForRelogin_{rand_value}"
+>       account = self.client.register(login, "somePassword")
+
+tests/ru/hse/client/TestServerClientSystem.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <ru.hse.client.Client.Client object at 0x795a99986210>
+login = 'loginCorrectForRelogin_1254', password = 'somePassword'
+
+    def register(self, login, password):
+        size = len(self.account_manager.get_exceptions())
+        account = self.account_manager.register(login, password)
+        if account is None:
+            exs = self.account_manager.get_exceptions()[size:]
+            for oe in exs:
+                if oe.response.code in [
+                    OperationResponse.NULL_ARGUMENT,
+                    OperationResponse.ALREADY_INITIATED,
+                    OperationResponse.UNDEFINED_ERROR,
+                    OperationResponse.CONNECTION_ERROR,
+                ]:
+>                   raise oe
+E                   ru.hse.OperationException.OperationException: UNDEFINED ERROR[404 Client Error: Not Found for url: http://localhost:7000/register]
+
+src/ru/hse/client/Client.py:29: OperationException
+=========================== short test summary info ============================
+FAILED tests/ru/hse/client/TestServerClientSystem.py::TestServerClientSystem::test_client_register_success - ru.hse.OperationException.OperationException: UNDEFINED ERROR[404 Client Error: Not Found for url: http://localhost:7000/register]
+FAILED tests/ru/hse/client/TestServerClientSystem.py::TestServerClientSystem::test_client_login_success - ru.hse.OperationException.OperationException: UNDEFINED ERROR[404 Client Error: Not Found for url: http://localhost:7000/register]
+======================== 2 failed, 84 passed in 10.31s =========================
+

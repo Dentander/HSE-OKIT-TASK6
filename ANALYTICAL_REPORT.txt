@@ -1,0 +1,180 @@
+ДОМАШНЕЕ ЗАДАНИЕ 6
+Аналитический отчёт
+
+Репозиторий: https://github.com/Dentander/HSE-OKIT-TASK6
+
+Я проверил проект шестью анализаторами, исправил замечания и настроил
+GitHub Actions. Все проверки проходят по порядку, затем запускаются
+90 тестов. Результаты Actions сохраняются в отчёт и artifact
+static-analysis-report. Ниже описал изменения и причины каждого из них.
+
+1. Запуск проекта и тесты
+
+В AccountManager.call_register я исправил отступ, чтобы метод находился
+внутри класса. В OperationResponse.__str__ заменил return sb() на return sb:
+sb - строка, её нужно вернуть. Для серверных тестов установил Java.
+Неиспользуемую генерацию _private_key в Account удалил на этапе Vulture.
+Это также убрало обращение к random, для которого в исходнике не было импорта.
+
+До: 4 errors during collection. После первых исправлений: 71 passed.
+Исходный вывод: reports/pytest-before.txt и pytest-after-str-fix.txt.
+
+2. Black и Flake8
+
+Я запустил Black для форматирования. Он исправил отступы, переносы строк,
+кавычки и пробелы. Проверка в Actions идёт с --check --diff.
+
+До: 13 files would be reformatted.
+После: 22 files would be left unchanged.
+
+По замечаниям Flake8 удалил лишние импорты: string, Optional и Union
+из OperationResponse, javaobj и JavaInt, atexit, threading, collections,
+Dict, closing, urlencode. Оставил один импорт Lock вместо двух.
+Из ApiClient.withdraw удалил блок if timeout == -999 с time.sleep("5"):
+переменная timeout не задана, а sleep получал строку вместо числа.
+
+До: F401, F811, F821, E501 и E203. После: вывод пуст, код возврата 0.
+Полный вывод: reports/black-before.txt, black-after-bandit.txt,
+flake8-before.txt и flake8-after-bandit.txt.
+
+В .flake8 я добавил две настройки:
+- max-line-length = 88 - такая длина строки используется Black;
+- extend-ignore = E203 - чтобы проверка пробелов в срезах совпадала с Black.
+Во втором шаге исключаю CCR001, потому что сложность проверяется отдельно
+на следующем шаге. E203 при этом также остаётся в --extend-ignore.
+Описание совместимости инструментов:
+https://black.readthedocs.io/en/stable/guides/using_black_with_other_tools.html
+
+3. Когнитивная сложность
+
+Я вынес общую обработку ответов из методов Account в _normalize_response,
+а разбор тела ответа сервера - в _parse_response_body. Так стало меньше
+вложенных условий. Различия между операциями сохранил: например, NO_MONEY
+обрабатывается при снятии денег. Удалил недостижимый return 42 в deposit
+и ветку elif False: return 42 в from_string.
+
+До:
+Account.withdraw - 11 > 7;
+Account.deposit - 8 > 7;
+Account.get_balance - 9 > 7;
+OperationResponse.from_string - 8 > 7.
+После: замечаний нет, код возврата 0. Все методы укладываются в порог 7.
+Вывод: reports/complexity-before.txt и complexity-after-bandit.txt.
+
+4. Pyrefly
+
+Я использовал исходный pyrefly.toml. Исправления по группам:
+- В _private_key определялся list[None], хотя туда записывались строки.
+  В итоге удалил весь неиспользуемый атрибут вместе с его заполнением.
+- Неиспользуемый helper_function без self удалён вместе с недостижимым print.
+- Результат get_encoded_password проверяется на None до вызова авторизации.
+- В трёх местах исправил создание исключения: OperationException получает
+  один объект OperationResponse, а код и тело ответа передаются в этот объект.
+- У active_session указал тип int | None. В logout читаю сессию один раз
+  и проверяю её до передачи в источник авторизации.
+- У get_exceptions указал list[OperationException]: метод возвращает список,
+  и Client использует его срезы.
+- В ApiClient.deposit переименовал параметр amount в balance, как в интерфейсе.
+  В JSON запроса сохранил ключ amount, который ожидает сервер.
+- Добавил types-requests, чтобы анализатор видел типы requests.
+
+До: 14 errors (1 warning). После: 0 errors.
+Вывод: reports/pyrefly-before.txt и pyrefly-after-bandit.txt.
+Конфигурацию Pyrefly сохранил, # type: ignore не использовал.
+
+5. Vulture
+
+Я проверил src и tests отдельно, затем вместе. Удалил код, который нигде
+не использовался: _private_key, ping_server, get_account_manager,
+helper_function и print после return. Также удалил восемь неиспользуемых
+готовых ответов: ACCOUNT_MANAGER_RESPONSE, NO_USER_INCORRECT_PASSWORD_RESPONSE,
+UNDEFINED_ERROR_RESPONSE, SUCCEED_RESPONSE, NO_MONEY_RESPONSE,
+ENCODING_ERROR_RESPONSE, ALREADY_INITIATED_RESPONSE и NULL_ARGUMENT_EXCEPTION.
+В тестах убрал 31 лишнее присваивание encoded_password/encodedIncorrect
+и ставшие ненужными импорты AccountManager. Эти переменные не участвовали
+в проверках. a.activeSession исправил на существующий a.active_session.
+
+В vulture_whitelist.py оставил конкретные имена с объяснениями:
+- Client используется тестами и служит точкой входа в клиент;
+- ping входит в интерфейс IAuthorizationSource;
+- return_value и side_effect читает библиотека unittest.mock;
+- server_for_tests запускается pytest через autouse=True.
+Параметр retry_count используется в ping, отдельное исключение ему не нужно.
+
+До: unused attribute '_private_key', unused method 'helper_function',
+unreachable code after 'return', unused variable 'encoded_password' и другие.
+После с whitelist: вывод пуст, код возврата 0 для src, tests и общей проверки.
+Порог confidence сохранил. Разбор всех групп и исходные результаты находятся
+в reports/vulture-analysis.txt и файлах vulture-*-before/after.txt.
+
+6. Bandit
+
+Я проверил src без фильтра по уровню и внес следующие изменения:
+- Добавил timeout=10.0 во все шесть HTTP-запросов.
+- Удалил verify=False: requests проверяет сертификаты.
+- Заменил три assert в AccountManager на явную проверку и RuntimeError,
+  чтобы проверка работала и при запуске Python с -O.
+- Заменил значение пароля по умолчанию с пустой строки на None.
+- Убрал shell из ping. Программа находится через shutil.which, имя хоста
+  разрешается в IP и проверяется ipaddress. Аргументы передаются списком.
+  Для Windows используется -n, для остальных систем -c. Таймаут - 5 секунд,
+  retry_count задаёт дополнительные попытки. При ошибке ping возвращает False.
+
+До: 14 замечаний - Low: 6, Medium: 6, High: 2.
+После: No issues identified. Low: 0, Medium: 0, High: 0. Код возврата 0.
+Вывод: reports/bandit-src-before.txt и bandit-src-after.txt.
+
+Я обосновал три точечных # nosec:
+- B403 на import pickle: используется только pickle.dumps для записи.
+  Входящие данные не передаются в pickle.load/loads. Сохранил существующий
+  формат исходящих ответов; входящие ответы разбираются через javaobj.
+- B404 на import subprocess: модуль нужен для запуска ping.
+- B603 на subprocess.run: shell=False, путь из доверенного PATH,
+  отдельные аргументы, проверенный IP и конечный таймаут.
+Отдельный результат с --ignore-nosec сохранён в bandit-src-reviewed.json.
+Так можно увидеть и проверить все три исключения.
+
+Дополнительно я проверил tests без подавлений. Полный результат находится
+в bandit-tests-before.json и bandit-tests-after.json, разбор каждой находки -
+в reports/bandit-analysis.txt. В тестах assert выполняет проверки pytest,
+а строки паролей - тестовые данные. randint создаёт суффиксы логинов.
+Java запускается без shell; используется JDK из доверенного PATH.
+Обработка исключений при остановке сервера позволяет перейти к terminate/kill.
+У дополнительного скана тестов код 1 из-за этих находок; у проверки src - 0.
+
+7. Серверные тесты
+
+Я настроил ожидание готовности API через /account/balance. Этот маршрут
+создаётся последним. Запрос проверяет ответ сервера, не меняя аккаунты.
+Для ожидания использую monotonic и ограничение времени. Это устраняет HTTP 404
+при запуске тестов сразу после открытия порта. Вывод до изменения сохранён
+в reports/ci-first-failure.txt.
+
+Первая сессия в новой базе имеет номер 0. Я исправил проверки регистрации
+и выхода: значение 0 допустимо, отсутствие сессии проверяется через is None.
+В системных тестах также проверяю is not None.
+
+К 71 исходному тесту добавил 19 проверок: три для обработки неожиданных
+ответов, 12 для HTTP и ping, две для готовности API и две для нулевой сессии.
+Итог: 90 passed. Все исходные тесты сохранены и выполняются.
+
+8. GitHub Actions
+
+В .github/workflows/static-analysis.yml настроил запуск на push и pull_request.
+Actions устанавливает Python 3.14, Java 25 и зависимости из requirements-dev.txt.
+Версии анализаторов закрепил в этом файле, чтобы проверки выполнялись одной
+версией инструментов. Зависимости проекта подключил из requirements.txt.
+
+scripts/run_checks.py запускает шесть анализаторов и pytest по порядку,
+сохраняет вывод и код возврата. При ошибке останавливается.
+Отчёт публикуется в Summary и artifact static-analysis-report.
+always() позволяет сохранить отчёт и при остановке проверки.
+
+В .gitignore добавил окружения, кэши, IDE, zip, отчёты CI и базу сервера.
+Они создаются при работе и не нужны в исходниках. В .gitattributes указал
+LF для Python/YAML и бинарный режим для JAR, чтобы Git сохранял их формат.
+Сервер и его зависимости находятся в server/.
+
+После всех исправлений повторил всю цепочку. Шесть проверок завершились
+с кодом 0, затем прошли 90 тестов. Полный вывод находится в фактическом отчёте.
+Результаты до и после сохранены в reports, полный diff - в code-changes.diff.
